@@ -286,8 +286,14 @@
             display: flex;
             flex-direction: column;
             align-items: flex-end;
-            gap: 2px;
+            gap: 3px;
             flex-shrink: 0;
+        }
+
+        .item-copies-head {
+            display: flex;
+            align-items: center;
+            gap: 5px;
         }
 
         .item-copies-wrap label {
@@ -301,6 +307,135 @@
             padding: 6px 8px;
             font-size: 0.92rem;
             text-align: center;
+        }
+
+        .copy-badge {
+            display: none;
+            font-size: 0.68rem;
+            font-weight: 600;
+            line-height: 1;
+            padding: 2px 5px;
+            border-radius: 999px;
+            border: none;
+            white-space: nowrap;
+        }
+
+        .copy-badge-auto {
+            background-color: var(--surface);
+            color: var(--muted);
+        }
+
+        .copy-badge-pin {
+            background-color: var(--primary-soft);
+            color: var(--primary);
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s;
+        }
+
+        .copy-badge-pin:hover {
+            background-color: #dbeafe;
+            color: var(--primary-hover);
+        }
+
+        .multi-list[data-autofill="true"] .image-item[data-pinned="false"] .copy-badge-auto {
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .multi-list[data-autofill="true"] .image-item[data-pinned="true"] .copy-badge-pin {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .autofill-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 12px;
+            margin-bottom: 14px;
+            background-color: var(--background);
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            cursor: pointer;
+            user-select: none;
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+
+        .autofill-row:hover {
+            border-color: var(--border);
+        }
+
+        .autofill-row.active {
+            background-color: var(--primary-soft);
+            border-color: #bfdbfe;
+        }
+
+        .autofill-text {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .autofill-title {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .autofill-sub {
+            font-size: 0.76rem;
+            color: var(--muted);
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 42px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+            position: absolute;
+        }
+
+        .switch-track {
+            position: absolute;
+            inset: 0;
+            background-color: var(--border);
+            border-radius: 999px;
+            transition: background-color 0.18s;
+        }
+
+        .switch-track::after {
+            content: "";
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            left: 3px;
+            top: 3px;
+            background-color: #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+            transition: transform 0.18s;
+        }
+
+        .switch input:checked + .switch-track {
+            background-color: var(--primary);
+        }
+
+        .switch input:checked + .switch-track::after {
+            transform: translateX(18px);
+        }
+
+        .switch input:focus-visible + .switch-track {
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
         }
 
         .btn-remove {
@@ -470,12 +605,23 @@
                 <span class="helper-text">Cada imagem ajusta a outra medida automaticamente pela sua proporção.</span>
             </div>
 
+            <label class="autofill-row" id="autoFillRow" for="toggleAutoFill">
+                <span class="autofill-text">
+                    <span class="autofill-title">Preencher folha ao máximo</span>
+                    <span class="autofill-sub">Ajusta as cópias para completar a folha A4; editar uma imagem ajusta as demais.</span>
+                </span>
+                <span class="switch">
+                    <input type="checkbox" id="toggleAutoFill" role="switch" aria-checked="false">
+                    <span class="switch-track"></span>
+                </span>
+            </label>
+
             <div class="form-group">
                 <input type="file" id="imagensMulti" class="hidden" accept="image/png, image/jpeg, image/jpg" multiple>
                 <button type="button" id="btnAddImages" class="upload-trigger">+ Adicionar imagens</button>
 
                 <div id="multiEmpty" class="multi-empty">Nenhuma imagem adicionada.</div>
-                <div id="multiList" class="multi-list hidden" data-sizing="global"></div>
+                <div id="multiList" class="multi-list hidden" data-sizing="global" data-autofill="false"></div>
             </div>
         </section>
 
@@ -514,9 +660,11 @@
     const state = {
         mode: 'single',          // 'single' | 'multi'
         sizingMode: 'global',    // 'global' | 'individual'
+        autoFillMax: false,      // Preencher folha A4 ao máximo no modo múltiplas imagens
+        nextPinOrder: 1,         // Ordem monotônica para controle de fixação por item
         nextId: 1,
         singleImage: null,       // { id, name, bytes, format, objectUrl, ratio }
-        multiImages: [],         // [{ id, name, bytes, format, objectUrl, ratio, widthCm, heightCm, copies }]
+        multiImages: [],         // [{ id, name, bytes, format, objectUrl, ratio, widthCm, heightCm, copies, pinnedOrder }]
         lastPlan: null           // Plano de layout mais recente (reutilizado no submit)
     };
 
@@ -539,6 +687,8 @@
         globalSizeControls: document.getElementById('globalSizeControls'),
         globalAxis: document.getElementById('globalAxis'),
         globalSize: document.getElementById('globalSize'),
+        autoFillRow: document.getElementById('autoFillRow'),
+        toggleAutoFill: document.getElementById('toggleAutoFill'),
         fileMulti: document.getElementById('imagensMulti'),
         btnAddImages: document.getElementById('btnAddImages'),
         multiEmpty: document.getElementById('multiEmpty'),
@@ -876,53 +1026,22 @@
         return { placements, usedMap, placedArea, count: placements.length };
     }
 
-    function planMultiMode(sheet) {
-        if (state.multiImages.length === 0) {
-            return { ready: false, message: '' };
+    // Núcleo reutilizável de empacotamento multi-página com corte antecipado opcional (maxPagesLimit)
+    function packSpecsToPages(specs, sheet, maxPagesLimit = Infinity) {
+        const activeSpecs = specs.filter((s) => s.copies > 0);
+        if (activeSpecs.length === 0) {
+            return { ready: true, pageGroups: [], totalLabels: 0, totalPages: 0 };
         }
 
         const { spaceMm, usableWP, usableHP } = sheet;
-        const minUsable = Math.min(usableWP, usableHP);
-        const maxUsable = Math.max(usableWP, usableHP);
-
-        const specs = [];
         let totalLabels = 0;
-
-        for (let i = 0; i < state.multiImages.length; i++) {
-            const item = state.multiImages[i];
-            const dims = getEffectiveDimsCm(item);
-            if (!dims) {
-                return { error: 'Informe medidas válidas (maiores que 0 cm) para todas as imagens.' };
-            }
-            const copies = Math.floor(item.copies);
-            if (!Number.isFinite(copies) || copies < 1) {
-                return { error: `Informe ao menos 1 cópia para "${item.name}".` };
-            }
-
-            const w = dims.wCm * 10;
-            const h = dims.hCm * 10;
-
-            if (Math.min(w, h) > minUsable + EPS || Math.max(w, h) > maxUsable + EPS) {
-                return { error: `"${item.name}" (${formatCm(dims.wCm)} × ${formatCm(dims.hCm)} cm) não cabe na folha A4 com as margens atuais.` };
-            }
-
-            totalLabels += copies;
-            if (totalLabels > MAX_TOTAL_LABELS) {
-                return { error: `Limite máximo de ${MAX_TOTAL_LABELS} etiquetas por PDF excedido.` };
-            }
-
-            specs.push({
-                id: item.id,
-                asset: item,
-                w,
-                h,
-                copies
-            });
+        for (let i = 0; i < activeSpecs.length; i++) {
+            totalLabels += activeSpecs[i].copies;
         }
 
         // Duas ordens clássicas de First-Fit Decreasing (maior área e maior lado)
-        const byArea = [...specs].sort((a, b) => (b.w * b.h) - (a.w * a.h) || Math.max(b.w, b.h) - Math.max(a.w, a.h));
-        const bySide = [...specs].sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h) || (b.w * b.h) - (a.w * a.h));
+        const byArea = [...activeSpecs].sort((a, b) => (b.w * b.h) - (a.w * a.h) || Math.max(b.w, b.h) - Math.max(a.w, a.h));
+        const bySide = [...activeSpecs].sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h) || (b.w * b.h) - (a.w * a.h));
         const orderings = [byArea, bySide];
 
         const orientations = [
@@ -931,7 +1050,7 @@
         ];
 
         const remMap = new Map();
-        for (const spec of specs) {
+        for (const spec of activeSpecs) {
             remMap.set(spec.id, spec.copies);
         }
 
@@ -940,9 +1059,13 @@
         let remainingTotal = totalLabels;
 
         while (remainingTotal > 0) {
+            if (totalPages >= maxPagesLimit) {
+                return { exceeded: true };
+            }
+
             // Menor dimensão possível entre os itens ainda restantes (poda retângulos inúteis no MaxRects)
             let minDim = Infinity;
-            for (const spec of specs) {
+            for (const spec of activeSpecs) {
                 if ((remMap.get(spec.id) || 0) > 0) {
                     const sMin = Math.min(spec.w, spec.h) + spaceMm;
                     if (sMin < minDim) minDim = sMin;
@@ -1003,6 +1126,10 @@
             }
             repeat = Math.max(1, repeat);
 
+            if (totalPages + repeat > maxPagesLimit) {
+                return { exceeded: true };
+            }
+
             for (const [id, used] of res.usedMap.entries()) {
                 remMap.set(id, (remMap.get(id) || 0) - used * repeat);
             }
@@ -1027,6 +1154,187 @@
         };
     }
 
+    // Calcula automaticamente o máximo de cópias para os itens não fixados preencherem targetPages folhas A4
+    function computeAutoFillCopies(sheet) {
+        if (state.multiImages.length === 0) return null;
+
+        const minUsable = Math.min(sheet.usableWP, sheet.usableHP);
+        const maxUsable = Math.max(sheet.usableWP, sheet.usableHP);
+
+        const baseSpecs = [];
+        const pinnedSpecs = [];
+        const autoSpecs = [];
+        let pinnedTotal = 0;
+        let pinnedArea = 0;
+
+        for (let i = 0; i < state.multiImages.length; i++) {
+            const item = state.multiImages[i];
+            const dims = getEffectiveDimsCm(item);
+            if (!dims) return null;
+
+            const w = dims.wCm * 10;
+            const h = dims.hCm * 10;
+            if (Math.min(w, h) > minUsable + EPS || Math.max(w, h) > maxUsable + EPS) {
+                return null;
+            }
+
+            const isPinned = item.pinnedOrder > 0;
+            if (isPinned) {
+                const copies = Math.floor(item.copies);
+                // Aguarda sem sobrescrever se o campo fixado estiver temporariamente vazio ou inválido
+                if (!Number.isFinite(copies) || copies < 0) return null;
+                pinnedTotal += copies;
+                pinnedArea += copies * w * h;
+                if (pinnedTotal > MAX_TOTAL_LABELS) return null;
+                const spec = { id: item.id, asset: item, w, h, copies };
+                baseSpecs.push(spec);
+                pinnedSpecs.push(spec);
+            } else {
+                const spec = { id: item.id, asset: item, w, h, copies: 0 };
+                baseSpecs.push(spec);
+                autoSpecs.push(spec);
+            }
+        }
+
+        if (autoSpecs.length === 0) return null;
+
+        // Define quantas folhas completar: 1 folha por padrão, ou o total de folhas já ocupado pelos itens fixados
+        let targetPages = 1;
+        if (pinnedTotal > 0) {
+            const pinnedPlan = packSpecsToPages(pinnedSpecs, sheet);
+            if (pinnedPlan.error) return null;
+            targetPages = Math.max(1, pinnedPlan.totalPages);
+        }
+
+        const totalArea = targetPages * sheet.usableWP * sheet.usableHP;
+        const remainingArea = Math.max(0, totalArea - pinnedArea);
+        let roundArea = 0;
+        for (let i = 0; i < autoSpecs.length; i++) {
+            roundArea += autoSpecs[i].w * autoSpecs[i].h;
+        }
+        if (roundArea <= EPS) return null;
+
+        const fitsCurrent = () => {
+            const res = packSpecsToPages(baseSpecs, sheet, targetPages);
+            return Boolean(res.ready && !res.exceeded && !res.error);
+        };
+
+        // Etapa 1: busca binária da maior quantidade uniforme k que cabe em targetPages para todos os itens Auto
+        const maxByArea = Math.floor((remainingArea + EPS) / roundArea) + 1;
+        const maxByLimit = Math.floor(Math.max(0, MAX_TOTAL_LABELS - pinnedTotal) / autoSpecs.length);
+        let low = 0;
+        let high = Math.max(0, Math.min(maxByArea, maxByLimit));
+
+        while (low < high) {
+            const mid = Math.ceil((low + high) / 2);
+            for (let i = 0; i < autoSpecs.length; i++) {
+                autoSpecs[i].copies = mid;
+            }
+            if (fitsCurrent()) {
+                low = mid;
+            } else {
+                high = mid - 1;
+            }
+        }
+
+        let currentTotal = pinnedTotal + low * autoSpecs.length;
+        for (let i = 0; i < autoSpecs.length; i++) {
+            autoSpecs[i].copies = low;
+        }
+
+        // Etapa 2: aproveita eventuais espaços restantes na(s) folha(s) em round-robin (+1 por item que ainda couber)
+        const activeAuto = [...autoSpecs];
+        while (activeAuto.length > 0 && currentTotal < MAX_TOTAL_LABELS) {
+            for (let i = 0; i < activeAuto.length; ) {
+                if (currentTotal >= MAX_TOTAL_LABELS) break;
+                const spec = activeAuto[i];
+                spec.copies += 1;
+                if (fitsCurrent()) {
+                    currentTotal += 1;
+                    i++;
+                } else {
+                    spec.copies -= 1;
+                    activeAuto.splice(i, 1);
+                }
+            }
+        }
+
+        const resultMap = new Map();
+        for (let i = 0; i < autoSpecs.length; i++) {
+            resultMap.set(autoSpecs[i].id, autoSpecs[i].copies);
+        }
+        return resultMap;
+    }
+
+    function applyAutoFillToStateAndDom(sheet) {
+        if (!state.autoFillMax || state.multiImages.length === 0) return;
+
+        const computed = computeAutoFillCopies(sheet);
+        if (!computed) return;
+
+        for (let i = 0; i < state.multiImages.length; i++) {
+            const item = state.multiImages[i];
+            if (!computed.has(item.id)) continue;
+            const nextCopies = computed.get(item.id);
+            item.copies = nextCopies;
+            const inputEl = document.getElementById(`copies_${item.id}`);
+            if (inputEl && document.activeElement !== inputEl) {
+                inputEl.value = String(nextCopies);
+            }
+        }
+    }
+
+    function planMultiMode(sheet) {
+        if (state.multiImages.length === 0) {
+            return { ready: false, message: '' };
+        }
+
+        const { usableWP, usableHP } = sheet;
+        const minUsable = Math.min(usableWP, usableHP);
+        const maxUsable = Math.max(usableWP, usableHP);
+
+        const specs = [];
+        let totalLabels = 0;
+
+        for (let i = 0; i < state.multiImages.length; i++) {
+            const item = state.multiImages[i];
+            const dims = getEffectiveDimsCm(item);
+            if (!dims) {
+                return { error: 'Informe medidas válidas (maiores que 0 cm) para todas as imagens.' };
+            }
+            const copies = Math.floor(item.copies);
+            if (!Number.isFinite(copies) || copies < 0) {
+                return { error: `Informe uma quantidade de cópias válida para "${item.name}".` };
+            }
+
+            const w = dims.wCm * 10;
+            const h = dims.hCm * 10;
+
+            if (Math.min(w, h) > minUsable + EPS || Math.max(w, h) > maxUsable + EPS) {
+                return { error: `"${item.name}" (${formatCm(dims.wCm)} × ${formatCm(dims.hCm)} cm) não cabe na folha A4 com as margens atuais.` };
+            }
+
+            totalLabels += copies;
+            if (totalLabels > MAX_TOTAL_LABELS) {
+                return { error: `Limite máximo de ${MAX_TOTAL_LABELS} etiquetas por PDF excedido.` };
+            }
+
+            specs.push({
+                id: item.id,
+                asset: item,
+                w,
+                h,
+                copies
+            });
+        }
+
+        if (totalLabels < 1) {
+            return { error: 'Informe ao menos 1 cópia em uma das imagens.' };
+        }
+
+        return packSpecsToPages(specs, sheet);
+    }
+
     // --- Recálculo instantâneo do plano e resumo ---
 
     let recalcRafId = 0;
@@ -1046,6 +1354,9 @@
         if (sheet.error) {
             plan = { error: sheet.error };
         } else {
+            if (state.mode === 'multi' && state.autoFillMax) {
+                applyAutoFillToStateAndDom(sheet);
+            }
             plan = state.mode === 'single' ? planSingleMode(sheet) : planMultiMode(sheet);
         }
 
@@ -1085,6 +1396,55 @@
         dom.multiList.classList.toggle('hidden', isEmpty);
     }
 
+    function syncPinBadgesToDom() {
+        const cards = dom.multiList.children;
+        for (let i = 0; i < cards.length; i++) {
+            const card = cards[i];
+            const id = Number(card.dataset.id);
+            const item = state.multiImages.find((it) => it.id === id);
+            if (!item) continue;
+            card.dataset.pinned = item.pinnedOrder > 0 ? 'true' : 'false';
+        }
+    }
+
+    function ensureAtLeastOneAutoItem() {
+        if (!state.autoFillMax || state.multiImages.length === 0) return;
+
+        if (state.multiImages.length === 1) {
+            state.multiImages[0].pinnedOrder = 0;
+            return;
+        }
+
+        const hasAuto = state.multiImages.some((it) => it.pinnedOrder === 0);
+        if (hasAuto) return;
+
+        // Se todos os itens ficaram fixos, libera o fixado há mais tempo para absorver o ajuste
+        let oldest = state.multiImages[0];
+        for (let i = 1; i < state.multiImages.length; i++) {
+            if (state.multiImages[i].pinnedOrder < oldest.pinnedOrder) {
+                oldest = state.multiImages[i];
+            }
+        }
+        oldest.pinnedOrder = 0;
+    }
+
+    function setAutoFillMax(enabled, options = {}) {
+        const { preservePins = false } = options;
+        state.autoFillMax = Boolean(enabled);
+        dom.toggleAutoFill.checked = state.autoFillMax;
+        dom.toggleAutoFill.setAttribute('aria-checked', String(state.autoFillMax));
+        dom.autoFillRow.classList.toggle('active', state.autoFillMax);
+        dom.multiList.dataset.autofill = String(state.autoFillMax);
+
+        if (!preservePins) {
+            for (const item of state.multiImages) {
+                item.pinnedOrder = 0;
+            }
+        }
+        syncPinBadgesToDom();
+        recalculateAndRenderSummary();
+    }
+
     function updateGlobalComputedLabels() {
         const cards = dom.multiList.children;
         for (let i = 0; i < cards.length; i++) {
@@ -1104,6 +1464,7 @@
         const card = document.createElement('div');
         card.className = 'image-item';
         card.dataset.id = String(item.id);
+        card.dataset.pinned = item.pinnedOrder > 0 ? 'true' : 'false';
 
         const dims = getEffectiveDimsCm(item) || { wCm: item.widthCm, hCm: item.heightCm };
 
@@ -1132,24 +1493,56 @@
         const copiesWrap = document.createElement('div');
         copiesWrap.className = 'item-copies-wrap';
 
+        const copiesHead = document.createElement('div');
+        copiesHead.className = 'item-copies-head';
+
         const copiesId = `copies_${item.id}`;
         const copiesLabel = document.createElement('label');
         copiesLabel.htmlFor = copiesId;
         copiesLabel.textContent = 'Cópias';
 
+        const autoBadge = document.createElement('span');
+        autoBadge.className = 'copy-badge copy-badge-auto';
+        autoBadge.textContent = 'Auto';
+
+        const pinBadge = document.createElement('button');
+        pinBadge.type = 'button';
+        pinBadge.className = 'copy-badge copy-badge-pin';
+        pinBadge.title = 'Clique para voltar ao cálculo automático';
+        pinBadge.textContent = 'Fixo ×';
+        pinBadge.addEventListener('click', () => {
+            item.pinnedOrder = 0;
+            syncPinBadgesToDom();
+            recalculateAndRenderSummary();
+        });
+
+        copiesHead.append(copiesLabel, autoBadge, pinBadge);
+
         const copiesInput = document.createElement('input');
         copiesInput.type = 'number';
         copiesInput.id = copiesId;
-        copiesInput.min = '1';
+        copiesInput.min = '0';
         copiesInput.max = String(MAX_TOTAL_LABELS);
         copiesInput.step = '1';
         copiesInput.value = String(item.copies);
         copiesInput.addEventListener('input', () => {
             item.copies = parseInt(copiesInput.value, 10);
+
+            if (state.autoFillMax) {
+                if (state.multiImages.length <= 1) {
+                    // Com apenas 1 imagem na lista, editar manualmente desliga o auto-preenchimento e mantém o valor
+                    setAutoFillMax(false);
+                    return;
+                }
+                item.pinnedOrder = state.nextPinOrder++;
+                ensureAtLeastOneAutoItem();
+                syncPinBadgesToDom();
+            }
+
             scheduleRecalc();
         });
 
-        copiesWrap.append(copiesLabel, copiesInput);
+        copiesWrap.append(copiesHead, copiesInput);
 
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
@@ -1165,6 +1558,8 @@
             }
             card.remove();
             syncMultiEmptyState();
+            ensureAtLeastOneAutoItem();
+            syncPinBadgesToDom();
             scheduleRecalc();
         });
 
@@ -1286,6 +1681,7 @@
     dom.tabMulti.addEventListener('click', () => setMode('multi'));
     dom.sizingGlobalBtn.addEventListener('click', () => setSizingMode('global'));
     dom.sizingIndividualBtn.addEventListener('click', () => setSizingMode('individual'));
+    dom.toggleAutoFill.addEventListener('change', () => setAutoFillMax(dom.toggleAutoFill.checked));
 
     // --- Eventos: Modo Imagem Única ---
 
@@ -1359,7 +1755,8 @@
                     ...asset,
                     widthCm,
                     heightCm,
-                    copies: 1
+                    copies: 1,
+                    pinnedOrder: 0
                 };
                 state.multiImages.push(item);
                 fragment.appendChild(createMultiItemElement(item));
