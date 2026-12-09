@@ -7,102 +7,408 @@
 
     <!-- Ícone padrão para abas do navegador -->
     <link rel="icon" type="image/png" href="icone.png">
-    
+
     <!-- Ícone para a tela inicial do iPhone/iPad -->
     <link rel="apple-touch-icon" href="icone.png">
-    
+
     <!-- Nome que vai aparecer embaixo do ícone no iPhone (curto) -->
     <meta name="apple-mobile-web-app-title" content="Etiquetas">
-    
+
     <!-- Faz o site abrir em tela cheia, sem a barra de navegação do Safari (Opcional, mas recomendado) -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
     <!-- Importação da biblioteca jsPDF -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
     <style>
         :root {
             --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-soft: #eff6ff;
             --background: #f8fafc;
             --card: #ffffff;
+            --surface: #f1f5f9;
+            --border: #cbd5e1;
+            --border-light: #e2e8f0;
             --text: #0f172a;
+            --muted: #64748b;
+            --success: #059669;
+            --danger: #dc2626;
+            --danger-soft: #fef2f2;
         }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: system-ui, -apple-system, sans-serif;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background-color: var(--background);
             color: var(--text);
             display: flex;
             justify-content: center;
-            align-items: center;
+            align-items: flex-start;
             min-height: 100vh;
             margin: 0;
-            padding: 20px;
+            padding: 24px 16px;
         }
+
         .container {
             background-color: var(--card);
-            padding: 32px;
+            padding: 28px;
             border-radius: 12px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
             width: 100%;
-            max-width: 480px;
+            max-width: 540px;
+            margin: auto 0;
         }
+
         h1 {
-            margin-top: 0;
-            font-size: 1.5rem;
+            margin: 0 0 20px;
+            font-size: 1.45rem;
             text-align: center;
+            letter-spacing: -0.01em;
         }
+
+        .segmented {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            background-color: var(--surface);
+            padding: 4px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .segmented.compact {
+            margin-bottom: 14px;
+        }
+
+        .segmented button {
+            margin: 0;
+            padding: 8px 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--muted);
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+        }
+
+        .segmented.compact button {
+            padding: 7px 8px;
+            font-size: 0.84rem;
+        }
+
+        .segmented button[aria-selected="true"] {
+            background-color: var(--card);
+            color: var(--text);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+
+        .segmented button:hover:not([aria-selected="true"]) {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
         .form-group {
             margin-bottom: 16px;
         }
+
         label {
             display: block;
             margin-bottom: 6px;
             font-weight: 500;
             font-size: 0.9rem;
         }
-        input[type="number"], input[type="file"] {
+
+        input[type="number"],
+        input[type="file"],
+        select {
             width: 100%;
             padding: 10px;
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--border);
             border-radius: 6px;
-            box-sizing: border-box;
             font-size: 1rem;
+            background-color: var(--card);
+            color: var(--text);
+            transition: border-color 0.15s, box-shadow 0.15s;
         }
+
+        input[type="number"]:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+        }
+
         .row {
             display: flex;
-            gap: 16px;
+            gap: 14px;
         }
+
         .row .form-group {
             flex: 1;
+            min-width: 0;
         }
-        button {
+
+        .helper-text {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 4px;
+            display: block;
+        }
+
+        .single-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 8px 10px;
+            background-color: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            border-radius: 8px;
+        }
+
+        .single-status img {
+            width: 36px;
+            height: 36px;
+            object-fit: contain;
+            border-radius: 4px;
+            background: #ffffff;
+            border: 1px solid var(--border-light);
+            flex-shrink: 0;
+        }
+
+        .single-status span {
+            color: var(--success);
+            font-size: 0.84rem;
+            font-weight: 500;
+        }
+
+        .upload-trigger {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 11px 14px;
+            border: 1.5px dashed var(--border);
+            border-radius: 8px;
+            background-color: var(--background);
+            color: var(--primary);
+            font-size: 0.94rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.15s, background-color 0.15s;
+            margin: 0;
+        }
+
+        .upload-trigger:hover {
+            border-color: var(--primary);
+            background-color: var(--primary-soft);
+        }
+
+        .multi-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 12px;
+            max-height: 340px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .multi-empty {
+            text-align: center;
+            font-size: 0.86rem;
+            color: var(--muted);
+            padding: 14px 10px;
+            background-color: var(--background);
+            border-radius: 8px;
+            border: 1px solid var(--border-light);
+            margin-top: 12px;
+        }
+
+        .image-item {
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            padding: 10px 12px;
+            background-color: var(--background);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .item-top {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .item-thumb {
+            width: 44px;
+            height: 44px;
+            object-fit: contain;
+            border-radius: 6px;
+            background-color: #ffffff;
+            border: 1px solid var(--border-light);
+            flex-shrink: 0;
+        }
+
+        .item-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .item-name {
+            font-size: 0.88rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text);
+        }
+
+        .item-meta {
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .item-copies-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .item-copies-wrap label {
+            font-size: 0.72rem;
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .item-copies-wrap input {
+            width: 72px;
+            padding: 6px 8px;
+            font-size: 0.92rem;
+            text-align: center;
+        }
+
+        .btn-remove {
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            margin: 0;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--muted);
+            font-size: 1.25rem;
+            line-height: 1;
+            cursor: pointer;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.15s, color 0.15s;
+        }
+
+        .btn-remove:hover {
+            background-color: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .item-individual-dims {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-light);
+        }
+
+        .item-individual-dims .mini-field label {
+            font-size: 0.76rem;
+            margin-bottom: 4px;
+            color: var(--muted);
+        }
+
+        .item-individual-dims .mini-field input {
+            padding: 6px 8px;
+            font-size: 0.9rem;
+        }
+
+        .multi-list[data-sizing="global"] .item-individual-dims {
+            display: none;
+        }
+
+        .multi-list[data-sizing="individual"] .item-computed-dim {
+            display: none;
+        }
+
+        .divider {
+            border: none;
+            border-top: 1px solid var(--border-light);
+            margin: 16px 0;
+        }
+
+        .summary-bar {
+            min-height: 22px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-align: center;
+            color: var(--muted);
+            margin: 4px 0 10px;
+        }
+
+        .summary-bar.valid {
+            color: var(--success);
+        }
+
+        .summary-bar.error {
+            color: var(--danger);
+        }
+
+        .btn-primary {
             width: 100%;
             background-color: var(--primary);
-            color: white;
+            color: #ffffff;
             border: none;
             padding: 12px;
             font-size: 1rem;
             font-weight: 600;
             border-radius: 6px;
             cursor: pointer;
-            transition: background-color 0.2s;
-            margin-top: 8px;
+            transition: background-color 0.15s, opacity 0.15s;
         }
-        button:hover {
-            background-color: #1d4ed8;
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--primary-hover);
         }
-        .helper-text {
-            font-size: 0.8rem;
-            color: #64748b;
-            margin-top: 4px;
-            display: block;
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
-        #avisoProporcao {
-            display: none;
-            color: #059669;
-            font-size: 0.85rem;
-            font-weight: 500;
-            margin-top: 8px;
-            text-align: center;
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px 16px;
+            }
+            .row {
+                gap: 10px;
+            }
+            .item-copies-wrap input {
+                width: 64px;
+            }
         }
     </style>
 </head>
@@ -110,175 +416,1106 @@
 
 <div class="container">
     <h1>Criar Folha de Etiquetas</h1>
-    <form id="geradorForm">
-        <div class="form-group">
-            <label for="imagem">Imagem da Etiqueta</label>
-            <input type="file" id="imagem" accept="image/png, image/jpeg, image/jpg" required>
-            <div id="avisoProporcao">✔ Proporção da imagem detectada e travada.</div>
-        </div>
 
-        <div class="row">
-            <div class="form-group">
-                <label for="largura">Largura (cm)</label>
-                <input type="number" id="largura" step="0.01" min="0.5" value="4.0" required>
-            </div>
-            <div class="form-group">
-                <label for="altura">Altura (cm)</label>
-                <input type="number" id="altura" step="0.01" min="0.5" value="4.0" required>
-            </div>
-        </div>
+    <div class="segmented" role="tablist" aria-label="Modo de criação">
+        <button type="button" id="tabSingle" role="tab" aria-selected="true" aria-controls="panelSingle">Imagem única</button>
+        <button type="button" id="tabMulti" role="tab" aria-selected="false" aria-controls="panelMulti">Múltiplas imagens</button>
+    </div>
 
+    <form id="geradorForm" novalidate>
+        <!-- MODO: IMAGEM ÚNICA -->
+        <section id="panelSingle" role="tabpanel" aria-labelledby="tabSingle">
+            <div class="form-group">
+                <label for="imagemUnica">Imagem da Etiqueta</label>
+                <input type="file" id="imagemUnica" accept="image/png, image/jpeg, image/jpg">
+                <div id="singleStatus" class="single-status hidden">
+                    <img id="singleThumb" alt="Prévia da etiqueta">
+                    <span>✔ Proporção detectada e travada.</span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="form-group">
+                    <label for="largura">Largura (cm)</label>
+                    <input type="number" id="largura" step="0.01" min="0.5" value="4.0">
+                </div>
+                <div class="form-group">
+                    <label for="altura">Altura (cm)</label>
+                    <input type="number" id="altura" step="0.01" min="0.5" value="4.0">
+                </div>
+            </div>
+        </section>
+
+        <!-- MODO: MÚLTIPLAS IMAGENS -->
+        <section id="panelMulti" class="hidden" role="tabpanel" aria-labelledby="tabMulti">
+            <div class="segmented compact" role="tablist" aria-label="Tipo de tamanho">
+                <button type="button" id="sizingGlobalBtn" role="tab" aria-selected="true">Tamanho global</button>
+                <button type="button" id="sizingIndividualBtn" role="tab" aria-selected="false">Tamanho individual</button>
+            </div>
+
+            <div id="globalSizeControls" class="form-group">
+                <div class="row">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="globalAxis">Travar por</label>
+                        <select id="globalAxis">
+                            <option value="width">Largura (cm)</option>
+                            <option value="height">Altura (cm)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="globalSize">Medida (cm)</label>
+                        <input type="number" id="globalSize" step="0.01" min="0.5" value="4.0">
+                    </div>
+                </div>
+                <span class="helper-text">Cada imagem ajusta a outra medida automaticamente pela sua proporção.</span>
+            </div>
+
+            <div class="form-group">
+                <input type="file" id="imagensMulti" class="hidden" accept="image/png, image/jpeg, image/jpg" multiple>
+                <button type="button" id="btnAddImages" class="upload-trigger">+ Adicionar imagens</button>
+
+                <div id="multiEmpty" class="multi-empty">Nenhuma imagem adicionada.</div>
+                <div id="multiList" class="multi-list hidden" data-sizing="global"></div>
+            </div>
+        </section>
+
+        <hr class="divider">
+
+        <!-- CONFIGURAÇÕES COMPARTILHADAS DA FOLHA A4 -->
         <div class="row">
             <div class="form-group">
                 <label for="espacamento">Espaçamento (cm)</label>
-                <input type="number" id="espacamento" step="0.1" min="0" value="0.2" required>
+                <input type="number" id="espacamento" step="0.1" min="0" value="0.2">
                 <span class="helper-text">Entre as etiquetas.</span>
             </div>
             <div class="form-group">
                 <label for="margem">Margem da folha (cm)</label>
-                <input type="number" id="margem" step="0.1" min="0" value="0.5" required>
+                <input type="number" id="margem" step="0.1" min="0" value="0.5">
                 <span class="helper-text">Borda da impressora.</span>
             </div>
         </div>
 
-        <button type="submit" id="btnGerar">Gerar PDF para Impressão</button>
+        <div id="summaryBar" class="summary-bar" aria-live="polite"></div>
+
+        <button type="submit" id="btnGerar" class="btn-primary">Gerar PDF para Impressão</button>
     </form>
 </div>
 
 <script>
-    // Variável global para armazenar a proporção da imagem carregada
-    let proporcaoImagem = null;
-    
-    const fileInput = document.getElementById('imagem');
-    const inputLargura = document.getElementById('largura');
-    const inputAltura = document.getElementById('altura');
-    const avisoProporcao = document.getElementById('avisoProporcao');
+(() => {
+    'use strict';
 
-    // 1. Ler a imagem quando for anexada para descobrir a proporção
-    fileInput.addEventListener('change', function(e) {
+    const A4_W_MM = 210;
+    const A4_H_MM = 297;
+    const EPS = 1e-6;
+    const MAX_TOTAL_LABELS = 10000;
+
+    // Estado central da aplicação
+    const state = {
+        mode: 'single',          // 'single' | 'multi'
+        sizingMode: 'global',    // 'global' | 'individual'
+        nextId: 1,
+        singleImage: null,       // { id, name, bytes, format, objectUrl, ratio }
+        multiImages: [],         // [{ id, name, bytes, format, objectUrl, ratio, widthCm, heightCm, copies }]
+        lastPlan: null           // Plano de layout mais recente (reutilizado no submit)
+    };
+
+    // Referências de DOM (consultadas uma única vez)
+    const dom = {
+        form: document.getElementById('geradorForm'),
+        tabSingle: document.getElementById('tabSingle'),
+        tabMulti: document.getElementById('tabMulti'),
+        panelSingle: document.getElementById('panelSingle'),
+        panelMulti: document.getElementById('panelMulti'),
+        // Modo único
+        fileSingle: document.getElementById('imagemUnica'),
+        singleStatus: document.getElementById('singleStatus'),
+        singleThumb: document.getElementById('singleThumb'),
+        inputLargura: document.getElementById('largura'),
+        inputAltura: document.getElementById('altura'),
+        // Modo múltiplo
+        sizingGlobalBtn: document.getElementById('sizingGlobalBtn'),
+        sizingIndividualBtn: document.getElementById('sizingIndividualBtn'),
+        globalSizeControls: document.getElementById('globalSizeControls'),
+        globalAxis: document.getElementById('globalAxis'),
+        globalSize: document.getElementById('globalSize'),
+        fileMulti: document.getElementById('imagensMulti'),
+        btnAddImages: document.getElementById('btnAddImages'),
+        multiEmpty: document.getElementById('multiEmpty'),
+        multiList: document.getElementById('multiList'),
+        // Compartilhado
+        inputEspacamento: document.getElementById('espacamento'),
+        inputMargem: document.getElementById('margem'),
+        summaryBar: document.getElementById('summaryBar'),
+        btnGerar: document.getElementById('btnGerar')
+    };
+
+    // --- Utilitários ---
+
+    function formatCm(val) {
+        return Number.isFinite(val) ? val.toFixed(2).replace('.', ',') : '0,00';
+    }
+
+    function detectImageFormat(bytes, mimeType) {
+        if (bytes.length >= 4 &&
+            bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) {
+            return 'PNG';
+        }
+        if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xD8) {
+            return 'JPEG';
+        }
+        if (mimeType === 'image/png') return 'PNG';
+        if (mimeType === 'image/jpeg' || mimeType === 'image/jpg') return 'JPEG';
+        return null;
+    }
+
+    function readImageDimensions(objectUrl) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => {
+                if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                    resolve({ width: img.naturalWidth, height: img.naturalHeight });
+                } else {
+                    reject(new Error('Dimensões inválidas na imagem.'));
+                }
+            };
+            img.onerror = () => reject(new Error('Não foi possível decodificar a imagem.'));
+            img.src = objectUrl;
+        });
+    }
+
+    // Lê o arquivo uma única vez como Uint8Array (zero conversão base64, resolução original preservada)
+    async function loadImageAsset(file) {
+        const buffer = await file.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+        const format = detectImageFormat(bytes, file.type);
+
+        if (!format) {
+            throw new Error(`Formato não suportado em "${file.name}". Use PNG ou JPEG.`);
+        }
+
+        const objectUrl = URL.createObjectURL(file);
+        try {
+            const { width, height } = await readImageDimensions(objectUrl);
+            return {
+                id: state.nextId++,
+                name: file.name,
+                bytes,
+                format,
+                objectUrl,
+                ratio: height / width
+            };
+        } catch (err) {
+            URL.revokeObjectURL(objectUrl);
+            throw err;
+        }
+    }
+
+    function getSheetSettings() {
+        const spaceCm = parseFloat(dom.inputEspacamento.value);
+        const marginCm = parseFloat(dom.inputMargem.value);
+        if (!Number.isFinite(spaceCm) || spaceCm < 0) {
+            return { error: 'Informe um espaçamento válido (≥ 0 cm).' };
+        }
+        if (!Number.isFinite(marginCm) || marginCm < 0) {
+            return { error: 'Informe uma margem válida (≥ 0 cm).' };
+        }
+        const spaceMm = spaceCm * 10;
+        const marginMm = marginCm * 10;
+        const usableWP = A4_W_MM - marginMm * 2;
+        const usableHP = A4_H_MM - marginMm * 2;
+        if (usableWP <= EPS || usableHP <= EPS) {
+            return { error: 'As margens excedem o tamanho da folha A4.' };
+        }
+        return { spaceMm, marginMm, usableWP, usableHP };
+    }
+
+    function getEffectiveDimsCm(item) {
+        if (state.sizingMode === 'global') {
+            const base = parseFloat(dom.globalSize.value);
+            if (!Number.isFinite(base) || base <= 0) return null;
+            if (dom.globalAxis.value === 'width') {
+                return { wCm: base, hCm: base * item.ratio };
+            }
+            return { wCm: base / item.ratio, hCm: base };
+        }
+        if (!Number.isFinite(item.widthCm) || item.widthCm <= 0 ||
+            !Number.isFinite(item.heightCm) || item.heightCm <= 0) {
+            return null;
+        }
+        return { wCm: item.widthCm, hCm: item.heightCm };
+    }
+
+    // --- Algoritmo de Layout: Modo Imagem Única ---
+
+    function planSingleMode(sheet) {
+        if (!state.singleImage) {
+            return { ready: false, message: '' };
+        }
+
+        const wCm = parseFloat(dom.inputLargura.value);
+        const hCm = parseFloat(dom.inputAltura.value);
+        if (!Number.isFinite(wCm) || wCm <= 0 || !Number.isFinite(hCm) || hCm <= 0) {
+            return { error: 'Informe largura e altura válidas.' };
+        }
+
+        const w = wCm * 10;
+        const h = hCm * 10;
+        const { spaceMm, usableWP, usableHP } = sheet;
+
+        const colsP = Math.max(0, Math.floor((usableWP + spaceMm + EPS) / (w + spaceMm)));
+        const rowsP = Math.max(0, Math.floor((usableHP + spaceMm + EPS) / (h + spaceMm)));
+        const totalP = colsP * rowsP;
+
+        const colsL = Math.max(0, Math.floor((usableHP + spaceMm + EPS) / (w + spaceMm)));
+        const rowsL = Math.max(0, Math.floor((usableWP + spaceMm + EPS) / (h + spaceMm)));
+        const totalL = colsL * rowsL;
+
+        const isPortrait = totalP >= totalL;
+        const cols = isPortrait ? colsP : colsL;
+        const rows = isPortrait ? rowsP : rowsL;
+        const total = cols * rows;
+
+        if (total === 0) {
+            return { error: 'A etiqueta e as margens são grandes demais para caber em uma folha A4.' };
+        }
+
+        const orientation = isPortrait ? 'p' : 'l';
+        const pageW = isPortrait ? A4_W_MM : A4_H_MM;
+        const pageH = isPortrait ? A4_H_MM : A4_W_MM;
+        const blockW = cols * w + (cols - 1) * spaceMm;
+        const blockH = rows * h + (rows - 1) * spaceMm;
+        const startX = (pageW - blockW) / 2;
+        const startY = (pageH - blockH) / 2;
+
+        return {
+            ready: true,
+            mode: 'single',
+            orientation,
+            cols,
+            rows,
+            totalLabels: total,
+            totalPages: 1,
+            w,
+            h,
+            spaceMm,
+            startX,
+            startY,
+            asset: state.singleImage
+        };
+    }
+
+    // --- Algoritmo de Layout 2D MaxRects: Modo Múltiplas Imagens ---
+
+    function isContainedIn(a, b) {
+        return a.x >= b.x - EPS &&
+               a.y >= b.y - EPS &&
+               a.x + a.w <= b.x + b.w + EPS &&
+               a.y + a.h <= b.y + b.h + EPS;
+    }
+
+    // Empacota uma única página usando MaxRects (BSSF) com rotação 90° opcional
+    function packOnePage(orderedSpecs, remMap, binW, binH, spaceMm, minAllowedDim) {
+        const freeRects = [{ x: 0, y: 0, w: binW, h: binH }];
+        const placements = [];
+        const usedMap = new Map();
+        let placedArea = 0;
+
+        for (let s = 0; s < orderedSpecs.length; s++) {
+            const spec = orderedSpecs[s];
+            let rem = remMap.get(spec.id) || 0;
+            if (rem <= 0) continue;
+
+            const sw = spec.w + spaceMm;
+            const sh = spec.h + spaceMm;
+            const canRotate = Math.abs(spec.w - spec.h) > EPS;
+            let usedThisSpec = 0;
+
+            while (rem > 0) {
+                let bestIdx = -1;
+                let bestShort = Infinity;
+                let bestLong = Infinity;
+                let bestY = Infinity;
+                let bestX = Infinity;
+                let bestRotated = false;
+                let bestSlotW = 0;
+                let bestSlotH = 0;
+
+                for (let i = 0; i < freeRects.length; i++) {
+                    const fr = freeRects[i];
+
+                    // Tenta sem rotação
+                    if (sw <= fr.w + EPS && sh <= fr.h + EPS) {
+                        const remX = Math.max(0, fr.w - sw);
+                        const remY = Math.max(0, fr.h - sh);
+                        const shortSide = Math.min(remX, remY);
+                        const longSide = Math.max(remX, remY);
+
+                        if (
+                            shortSide < bestShort - EPS ||
+                            (Math.abs(shortSide - bestShort) <= EPS && longSide < bestLong - EPS) ||
+                            (Math.abs(shortSide - bestShort) <= EPS && Math.abs(longSide - bestLong) <= EPS &&
+                                (fr.y < bestY - EPS || (Math.abs(fr.y - bestY) <= EPS && fr.x < bestX - EPS)))
+                        ) {
+                            bestIdx = i;
+                            bestShort = shortSide;
+                            bestLong = longSide;
+                            bestY = fr.y;
+                            bestX = fr.x;
+                            bestRotated = false;
+                            bestSlotW = sw;
+                            bestSlotH = sh;
+                        }
+                    }
+
+                    // Tenta rotacionado 90°
+                    if (canRotate && sh <= fr.w + EPS && sw <= fr.h + EPS) {
+                        const remX = Math.max(0, fr.w - sh);
+                        const remY = Math.max(0, fr.h - sw);
+                        const shortSide = Math.min(remX, remY);
+                        const longSide = Math.max(remX, remY);
+
+                        // Em empate exato, prefere sem rotação
+                        if (
+                            shortSide < bestShort - EPS ||
+                            (Math.abs(shortSide - bestShort) <= EPS && longSide < bestLong - EPS) ||
+                            (Math.abs(shortSide - bestShort) <= EPS && Math.abs(longSide - bestLong) <= EPS &&
+                                bestRotated && (fr.y < bestY - EPS || (Math.abs(fr.y - bestY) <= EPS && fr.x < bestX - EPS)))
+                        ) {
+                            bestIdx = i;
+                            bestShort = shortSide;
+                            bestLong = longSide;
+                            bestY = fr.y;
+                            bestX = fr.x;
+                            bestRotated = true;
+                            bestSlotW = sh;
+                            bestSlotH = sw;
+                        }
+                    }
+                }
+
+                if (bestIdx === -1) break;
+
+                const px = bestX;
+                const py = bestY;
+                const pw = bestSlotW;
+                const ph = bestSlotH;
+
+                placements.push({
+                    spec,
+                    x: px,
+                    y: py,
+                    boxW: bestRotated ? spec.h : spec.w,
+                    boxH: bestRotated ? spec.w : spec.h,
+                    rotated: bestRotated
+                });
+
+                placedArea += spec.w * spec.h;
+                usedThisSpec++;
+                rem--;
+
+                // Divide todos os retângulos livres que intersectam a etiqueta recém-inserida
+                const pRight = px + pw;
+                const pBottom = py + ph;
+                let count = freeRects.length;
+
+                for (let i = count - 1; i >= 0; i--) {
+                    const fr = freeRects[i];
+                    if (px < fr.x + fr.w - EPS && pRight > fr.x + EPS &&
+                        py < fr.y + fr.h - EPS && pBottom > fr.y + EPS) {
+                        freeRects.splice(i, 1);
+
+                        if (px > fr.x + EPS) {
+                            const nw = px - fr.x;
+                            if (nw >= minAllowedDim - EPS && fr.h >= minAllowedDim - EPS) {
+                                freeRects.push({ x: fr.x, y: fr.y, w: nw, h: fr.h });
+                            }
+                        }
+                        if (pRight < fr.x + fr.w - EPS) {
+                            const nw = (fr.x + fr.w) - pRight;
+                            if (nw >= minAllowedDim - EPS && fr.h >= minAllowedDim - EPS) {
+                                freeRects.push({ x: pRight, y: fr.y, w: nw, h: fr.h });
+                            }
+                        }
+                        if (py > fr.y + EPS) {
+                            const nh = py - fr.y;
+                            if (fr.w >= minAllowedDim - EPS && nh >= minAllowedDim - EPS) {
+                                freeRects.push({ x: fr.x, y: fr.y, w: fr.w, h: nh });
+                            }
+                        }
+                        if (pBottom < fr.y + fr.h - EPS) {
+                            const nh = (fr.y + fr.h) - pBottom;
+                            if (fr.w >= minAllowedDim - EPS && nh >= minAllowedDim - EPS) {
+                                freeRects.push({ x: fr.x, y: pBottom, w: fr.w, h: nh });
+                            }
+                        }
+                    }
+                }
+
+                // Remove retângulos livres redundantes (contidos em outros)
+                for (let i = 0; i < freeRects.length; i++) {
+                    for (let j = i + 1; j < freeRects.length; j++) {
+                        if (isContainedIn(freeRects[i], freeRects[j])) {
+                            freeRects.splice(i, 1);
+                            i--;
+                            break;
+                        }
+                        if (isContainedIn(freeRects[j], freeRects[i])) {
+                            freeRects.splice(j, 1);
+                            j--;
+                        }
+                    }
+                }
+            }
+
+            if (usedThisSpec > 0) {
+                usedMap.set(spec.id, usedThisSpec);
+            }
+        }
+
+        return { placements, usedMap, placedArea, count: placements.length };
+    }
+
+    function planMultiMode(sheet) {
+        if (state.multiImages.length === 0) {
+            return { ready: false, message: '' };
+        }
+
+        const { spaceMm, usableWP, usableHP } = sheet;
+        const minUsable = Math.min(usableWP, usableHP);
+        const maxUsable = Math.max(usableWP, usableHP);
+
+        const specs = [];
+        let totalLabels = 0;
+
+        for (let i = 0; i < state.multiImages.length; i++) {
+            const item = state.multiImages[i];
+            const dims = getEffectiveDimsCm(item);
+            if (!dims) {
+                return { error: 'Informe medidas válidas (maiores que 0 cm) para todas as imagens.' };
+            }
+            const copies = Math.floor(item.copies);
+            if (!Number.isFinite(copies) || copies < 1) {
+                return { error: `Informe ao menos 1 cópia para "${item.name}".` };
+            }
+
+            const w = dims.wCm * 10;
+            const h = dims.hCm * 10;
+
+            if (Math.min(w, h) > minUsable + EPS || Math.max(w, h) > maxUsable + EPS) {
+                return { error: `"${item.name}" (${formatCm(dims.wCm)} × ${formatCm(dims.hCm)} cm) não cabe na folha A4 com as margens atuais.` };
+            }
+
+            totalLabels += copies;
+            if (totalLabels > MAX_TOTAL_LABELS) {
+                return { error: `Limite máximo de ${MAX_TOTAL_LABELS} etiquetas por PDF excedido.` };
+            }
+
+            specs.push({
+                id: item.id,
+                asset: item,
+                w,
+                h,
+                copies
+            });
+        }
+
+        // Duas ordens clássicas de First-Fit Decreasing (maior área e maior lado)
+        const byArea = [...specs].sort((a, b) => (b.w * b.h) - (a.w * a.h) || Math.max(b.w, b.h) - Math.max(a.w, a.h));
+        const bySide = [...specs].sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h) || (b.w * b.h) - (a.w * a.h));
+        const orderings = [byArea, bySide];
+
+        const orientations = [
+            { code: 'p', pageW: A4_W_MM, pageH: A4_H_MM, binW: usableWP + spaceMm, binH: usableHP + spaceMm },
+            { code: 'l', pageW: A4_H_MM, pageH: A4_W_MM, binW: usableHP + spaceMm, binH: usableWP + spaceMm }
+        ];
+
+        const remMap = new Map();
+        for (const spec of specs) {
+            remMap.set(spec.id, spec.copies);
+        }
+
+        const pageGroups = [];
+        let totalPages = 0;
+        let remainingTotal = totalLabels;
+
+        while (remainingTotal > 0) {
+            // Menor dimensão possível entre os itens ainda restantes (poda retângulos inúteis no MaxRects)
+            let minDim = Infinity;
+            for (const spec of specs) {
+                if ((remMap.get(spec.id) || 0) > 0) {
+                    const sMin = Math.min(spec.w, spec.h) + spaceMm;
+                    if (sMin < minDim) minDim = sMin;
+                }
+            }
+
+            let bestCandidate = null;
+
+            for (let o = 0; o < orientations.length; o++) {
+                const orient = orientations[o];
+                for (let k = 0; k < orderings.length; k++) {
+                    const res = packOnePage(orderings[k], remMap, orient.binW, orient.binH, spaceMm, minDim);
+                    if (res.count === 0) continue;
+
+                    const fitsAll = res.count === remainingTotal;
+                    if (!bestCandidate) {
+                        bestCandidate = { orient, res, fitsAll };
+                        continue;
+                    }
+
+                    // Prioridade: 1) encaixar tudo restante em 1 folha; 2) maior área preenchida; 3) mais itens; 4) Retrato em empate
+                    const better =
+                        (fitsAll && !bestCandidate.fitsAll) ||
+                        (fitsAll === bestCandidate.fitsAll && res.placedArea > bestCandidate.res.placedArea + EPS) ||
+                        (fitsAll === bestCandidate.fitsAll &&
+                            Math.abs(res.placedArea - bestCandidate.res.placedArea) <= EPS &&
+                            res.count > bestCandidate.res.count);
+
+                    if (better) {
+                        bestCandidate = { orient, res, fitsAll };
+                    }
+                }
+            }
+
+            if (!bestCandidate) {
+                return { error: 'Não foi possível acomodar uma das etiquetas na folha A4.' };
+            }
+
+            const { orient, res } = bestCandidate;
+
+            // Centraliza o bloco de etiquetas na folha A4
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            for (let i = 0; i < res.placements.length; i++) {
+                const p = res.placements[i];
+                if (p.x < minX) minX = p.x;
+                if (p.y < minY) minY = p.y;
+                if (p.x + p.boxW > maxX) maxX = p.x + p.boxW;
+                if (p.y + p.boxH > maxY) maxY = p.y + p.boxH;
+            }
+            const offsetX = (orient.pageW - (maxX - minX)) / 2 - minX;
+            const offsetY = (orient.pageH - (maxY - minY)) / 2 - minY;
+
+            // Otimização O(1): se o estoque restante suporta repetir exatamente esta folha N vezes, repete de uma vez
+            let repeat = Infinity;
+            for (const [id, used] of res.usedMap.entries()) {
+                const possible = Math.floor((remMap.get(id) || 0) / used);
+                if (possible < repeat) repeat = possible;
+            }
+            repeat = Math.max(1, repeat);
+
+            for (const [id, used] of res.usedMap.entries()) {
+                remMap.set(id, (remMap.get(id) || 0) - used * repeat);
+            }
+            remainingTotal -= res.count * repeat;
+
+            pageGroups.push({
+                orientation: orient.code,
+                placements: res.placements,
+                offsetX,
+                offsetY,
+                repeat
+            });
+            totalPages += repeat;
+        }
+
+        return {
+            ready: true,
+            mode: 'multi',
+            pageGroups,
+            totalLabels,
+            totalPages
+        };
+    }
+
+    // --- Recálculo instantâneo do plano e resumo ---
+
+    let recalcRafId = 0;
+
+    function scheduleRecalc() {
+        if (recalcRafId) return;
+        recalcRafId = requestAnimationFrame(() => {
+            recalcRafId = 0;
+            recalculateAndRenderSummary();
+        });
+    }
+
+    function recalculateAndRenderSummary() {
+        const sheet = getSheetSettings();
+        let plan;
+
+        if (sheet.error) {
+            plan = { error: sheet.error };
+        } else {
+            plan = state.mode === 'single' ? planSingleMode(sheet) : planMultiMode(sheet);
+        }
+
+        state.lastPlan = plan;
+
+        dom.summaryBar.classList.remove('valid', 'error');
+
+        if (plan.error) {
+            dom.summaryBar.textContent = plan.error;
+            dom.summaryBar.classList.add('error');
+            return;
+        }
+
+        if (!plan.ready) {
+            dom.summaryBar.textContent = '';
+            return;
+        }
+
+        const labelWord = plan.totalLabels === 1 ? 'etiqueta' : 'etiquetas';
+        const pageWord = plan.totalPages === 1 ? 'folha A4' : 'folhas A4';
+
+        if (plan.totalPages === 1) {
+            const orientCode = plan.mode === 'single' ? plan.orientation : plan.pageGroups[0].orientation;
+            const orientLabel = orientCode === 'p' ? 'Retrato' : 'Paisagem';
+            dom.summaryBar.textContent = `${plan.totalLabels} ${labelWord} · 1 folha A4 (${orientLabel})`;
+        } else {
+            dom.summaryBar.textContent = `${plan.totalLabels} ${labelWord} · ${plan.totalPages} ${pageWord}`;
+        }
+        dom.summaryBar.classList.add('valid');
+    }
+
+    // --- Renderização direcionada da lista de múltiplas imagens (sem perder foco ao digitar) ---
+
+    function syncMultiEmptyState() {
+        const isEmpty = state.multiImages.length === 0;
+        dom.multiEmpty.classList.toggle('hidden', isEmpty === false);
+        dom.multiList.classList.toggle('hidden', isEmpty);
+    }
+
+    function updateGlobalComputedLabels() {
+        const cards = dom.multiList.children;
+        for (let i = 0; i < cards.length; i++) {
+            const card = cards[i];
+            const id = Number(card.dataset.id);
+            const item = state.multiImages.find((it) => it.id === id);
+            if (!item) continue;
+            const dims = getEffectiveDimsCm(item);
+            const dimEl = card.querySelector('.item-computed-dim');
+            if (dimEl) {
+                dimEl.textContent = dims ? `${formatCm(dims.wCm)} × ${formatCm(dims.hCm)} cm` : 'Medida inválida';
+            }
+        }
+    }
+
+    function createMultiItemElement(item) {
+        const card = document.createElement('div');
+        card.className = 'image-item';
+        card.dataset.id = String(item.id);
+
+        const dims = getEffectiveDimsCm(item) || { wCm: item.widthCm, hCm: item.heightCm };
+
+        const top = document.createElement('div');
+        top.className = 'item-top';
+
+        const thumb = document.createElement('img');
+        thumb.className = 'item-thumb';
+        thumb.src = item.objectUrl;
+        thumb.alt = item.name;
+
+        const info = document.createElement('div');
+        info.className = 'item-info';
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'item-name';
+        nameEl.textContent = item.name;
+        nameEl.title = item.name;
+
+        const metaEl = document.createElement('div');
+        metaEl.className = 'item-meta item-computed-dim';
+        metaEl.textContent = `${formatCm(dims.wCm)} × ${formatCm(dims.hCm)} cm`;
+
+        info.append(nameEl, metaEl);
+
+        const copiesWrap = document.createElement('div');
+        copiesWrap.className = 'item-copies-wrap';
+
+        const copiesId = `copies_${item.id}`;
+        const copiesLabel = document.createElement('label');
+        copiesLabel.htmlFor = copiesId;
+        copiesLabel.textContent = 'Cópias';
+
+        const copiesInput = document.createElement('input');
+        copiesInput.type = 'number';
+        copiesInput.id = copiesId;
+        copiesInput.min = '1';
+        copiesInput.max = String(MAX_TOTAL_LABELS);
+        copiesInput.step = '1';
+        copiesInput.value = String(item.copies);
+        copiesInput.addEventListener('input', () => {
+            item.copies = parseInt(copiesInput.value, 10);
+            scheduleRecalc();
+        });
+
+        copiesWrap.append(copiesLabel, copiesInput);
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn-remove';
+        removeBtn.setAttribute('aria-label', `Remover ${item.name}`);
+        removeBtn.title = 'Remover imagem';
+        removeBtn.textContent = '×';
+        removeBtn.addEventListener('click', () => {
+            const idx = state.multiImages.findIndex((it) => it.id === item.id);
+            if (idx !== -1) {
+                URL.revokeObjectURL(state.multiImages[idx].objectUrl);
+                state.multiImages.splice(idx, 1);
+            }
+            card.remove();
+            syncMultiEmptyState();
+            scheduleRecalc();
+        });
+
+        top.append(thumb, info, copiesWrap, removeBtn);
+
+        // Campos de tamanho individual (exibidos apenas quando data-sizing="individual")
+        const indDims = document.createElement('div');
+        indDims.className = 'item-individual-dims';
+
+        const wField = document.createElement('div');
+        wField.className = 'mini-field';
+        const wId = `w_${item.id}`;
+        const wLabel = document.createElement('label');
+        wLabel.htmlFor = wId;
+        wLabel.textContent = 'Largura (cm)';
+        const wInput = document.createElement('input');
+        wInput.type = 'number';
+        wInput.id = wId;
+        wInput.step = '0.01';
+        wInput.min = '0.5';
+        wInput.value = item.widthCm.toFixed(2);
+        wField.append(wLabel, wInput);
+
+        const hField = document.createElement('div');
+        hField.className = 'mini-field';
+        const hId = `h_${item.id}`;
+        const hLabel = document.createElement('label');
+        hLabel.htmlFor = hId;
+        hLabel.textContent = 'Altura (cm)';
+        const hInput = document.createElement('input');
+        hInput.type = 'number';
+        hInput.id = hId;
+        hInput.step = '0.01';
+        hInput.min = '0.5';
+        hInput.value = item.heightCm.toFixed(2);
+        hField.append(hLabel, hInput);
+
+        wInput.addEventListener('input', () => {
+            item.hasCustomSize = true;
+            const val = parseFloat(wInput.value);
+            if (Number.isFinite(val) && val > 0) {
+                item.widthCm = val;
+                item.heightCm = val * item.ratio;
+                hInput.value = item.heightCm.toFixed(2);
+            } else {
+                item.widthCm = NaN;
+            }
+            scheduleRecalc();
+        });
+
+        hInput.addEventListener('input', () => {
+            item.hasCustomSize = true;
+            const val = parseFloat(hInput.value);
+            if (Number.isFinite(val) && val > 0) {
+                item.heightCm = val;
+                item.widthCm = val / item.ratio;
+                wInput.value = item.widthCm.toFixed(2);
+            } else {
+                item.heightCm = NaN;
+            }
+            scheduleRecalc();
+        });
+
+        indDims.append(wField, hField);
+        card.append(top, indDims);
+        return card;
+    }
+
+    // --- Troca de modos ---
+
+    function setMode(newMode) {
+        if (state.mode === newMode) return;
+        state.mode = newMode;
+        const isSingle = newMode === 'single';
+
+        dom.tabSingle.setAttribute('aria-selected', String(isSingle));
+        dom.tabMulti.setAttribute('aria-selected', String(!isSingle));
+        dom.panelSingle.classList.toggle('hidden', !isSingle);
+        dom.panelMulti.classList.toggle('hidden', isSingle);
+
+        recalculateAndRenderSummary();
+    }
+
+    function setSizingMode(newSizing) {
+        if (state.sizingMode === newSizing) return;
+
+        // Ao sair do modo global para o individual, sincroniza os itens ainda não personalizados
+        if (newSizing === 'individual') {
+            const base = parseFloat(dom.globalSize.value);
+            if (Number.isFinite(base) && base > 0) {
+                const axis = dom.globalAxis.value;
+                for (const item of state.multiImages) {
+                    if (item.hasCustomSize) continue;
+                    item.widthCm = axis === 'width' ? base : base / item.ratio;
+                    item.heightCm = axis === 'width' ? base * item.ratio : base;
+                    const wEl = document.getElementById(`w_${item.id}`);
+                    const hEl = document.getElementById(`h_${item.id}`);
+                    if (wEl) wEl.value = item.widthCm.toFixed(2);
+                    if (hEl) hEl.value = item.heightCm.toFixed(2);
+                }
+            }
+        }
+
+        state.sizingMode = newSizing;
+        const isGlobal = newSizing === 'global';
+
+        dom.sizingGlobalBtn.setAttribute('aria-selected', String(isGlobal));
+        dom.sizingIndividualBtn.setAttribute('aria-selected', String(!isGlobal));
+        dom.globalSizeControls.classList.toggle('hidden', !isGlobal);
+        dom.multiList.dataset.sizing = newSizing;
+
+        if (isGlobal) {
+            updateGlobalComputedLabels();
+        }
+        recalculateAndRenderSummary();
+    }
+
+    dom.tabSingle.addEventListener('click', () => setMode('single'));
+    dom.tabMulti.addEventListener('click', () => setMode('multi'));
+    dom.sizingGlobalBtn.addEventListener('click', () => setSizingMode('global'));
+    dom.sizingIndividualBtn.addEventListener('click', () => setSizingMode('individual'));
+
+    // --- Eventos: Modo Imagem Única ---
+
+    dom.fileSingle.addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file) return;
 
-        const reader = new FileReader();
-        reader.onload = function(event) {
-            const img = new Image();
-            img.onload = function() {
-                // Calcula a proporção (Altura / Largura)
-                proporcaoImagem = img.naturalHeight / img.naturalWidth;
-                
-                // Ajusta a altura atual com base na largura atual para bater com a imagem
-                const larguraAtual = parseFloat(inputLargura.value);
-                inputAltura.value = (larguraAtual * proporcaoImagem).toFixed(2);
-                
-                // Mostra o aviso visual
-                avisoProporcao.style.display = 'block';
-            };
-            img.src = event.target.result;
-        };
-        reader.readAsDataURL(file);
-    });
-
-    // 2. Quando o usuário digitar na Largura, calcula a Altura
-    inputLargura.addEventListener('input', function() {
-        if (proporcaoImagem !== null) {
-            const novaLargura = parseFloat(this.value);
-            if (!isNaN(novaLargura)) {
-                inputAltura.value = (novaLargura * proporcaoImagem).toFixed(2);
+        try {
+            const asset = await loadImageAsset(file);
+            if (state.singleImage) {
+                URL.revokeObjectURL(state.singleImage.objectUrl);
             }
+            state.singleImage = asset;
+
+            const currentW = parseFloat(dom.inputLargura.value);
+            const safeW = Number.isFinite(currentW) && currentW > 0 ? currentW : 4.0;
+            dom.inputLargura.value = safeW.toFixed(2);
+            dom.inputAltura.value = (safeW * asset.ratio).toFixed(2);
+
+            dom.singleThumb.src = asset.objectUrl;
+            dom.singleStatus.classList.remove('hidden');
+            recalculateAndRenderSummary();
+        } catch (err) {
+            alert(err.message || 'Erro ao carregar a imagem.');
+            dom.fileSingle.value = '';
         }
     });
 
-    // 3. Quando o usuário digitar na Altura, calcula a Largura
-    inputAltura.addEventListener('input', function() {
-        if (proporcaoImagem !== null) {
-            const novaAltura = parseFloat(this.value);
-            if (!isNaN(novaAltura)) {
-                inputLargura.value = (novaAltura / proporcaoImagem).toFixed(2);
+    dom.inputLargura.addEventListener('input', () => {
+        if (state.singleImage) {
+            const val = parseFloat(dom.inputLargura.value);
+            if (Number.isFinite(val) && val > 0) {
+                dom.inputAltura.value = (val * state.singleImage.ratio).toFixed(2);
             }
+        }
+        scheduleRecalc();
+    });
+
+    dom.inputAltura.addEventListener('input', () => {
+        if (state.singleImage) {
+            const val = parseFloat(dom.inputAltura.value);
+            if (Number.isFinite(val) && val > 0) {
+                dom.inputLargura.value = (val / state.singleImage.ratio).toFixed(2);
+            }
+        }
+        scheduleRecalc();
+    });
+
+    // --- Eventos: Modo Múltiplas Imagens ---
+
+    dom.btnAddImages.addEventListener('click', () => dom.fileMulti.click());
+
+    dom.fileMulti.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) return;
+
+        const baseSize = parseFloat(dom.globalSize.value);
+        const safeBase = Number.isFinite(baseSize) && baseSize > 0 ? baseSize : 4.0;
+        const axis = dom.globalAxis.value;
+
+        const results = await Promise.allSettled(files.map((file) => loadImageAsset(file)));
+        const fragment = document.createDocumentFragment();
+        const errors = [];
+
+        for (const res of results) {
+            if (res.status === 'fulfilled') {
+                const asset = res.value;
+                const widthCm = axis === 'width' ? safeBase : safeBase / asset.ratio;
+                const heightCm = axis === 'width' ? safeBase * asset.ratio : safeBase;
+                const item = {
+                    ...asset,
+                    widthCm,
+                    heightCm,
+                    copies: 1
+                };
+                state.multiImages.push(item);
+                fragment.appendChild(createMultiItemElement(item));
+            } else {
+                errors.push(res.reason?.message || 'Erro ao ler uma imagem.');
+            }
+        }
+
+        dom.multiList.appendChild(fragment);
+        dom.fileMulti.value = '';
+        syncMultiEmptyState();
+        recalculateAndRenderSummary();
+
+        if (errors.length > 0) {
+            alert(errors.join('\n'));
         }
     });
 
-    // Lógica de geração do PDF continua igual
-    document.getElementById('geradorForm').addEventListener('submit', function(e) {
+    dom.globalAxis.addEventListener('change', () => {
+        updateGlobalComputedLabels();
+        scheduleRecalc();
+    });
+
+    dom.globalSize.addEventListener('input', () => {
+        updateGlobalComputedLabels();
+        scheduleRecalc();
+    });
+
+    // --- Eventos: Configurações da folha ---
+
+    dom.inputEspacamento.addEventListener('input', scheduleRecalc);
+    dom.inputMargem.addEventListener('input', scheduleRecalc);
+
+    // --- Geração otimizada do PDF ---
+
+    function addAssetToPdf(doc, asset, x, y, origW, origH, rotated) {
+        const alias = `img_${asset.id}`;
+        // PNG usa FlateEncode rápido (lossless); JPEG mantém o stream original sem recompressão
+        const compression = asset.format === 'PNG' ? 'FAST' : 'NONE';
+
+        if (!rotated) {
+            doc.addImage(asset.bytes, asset.format, x, y, origW, origH, alias, compression);
+            return;
+        }
+
+        // Rotação 90° nativa em PDF usando o mesmo alias (zero re-encoding, imagem incorporada uma única vez).
+        // No jsPDF 2.5.1, rotação +90° (anti-horária) gira em torno de (argX, argY + origH),
+        // projetando a imagem em [argX - origH, argX] × [argY + origH - origW, argY + origH].
+        const argX = x + origH;
+        const argY = y + origW - origH;
+        doc.addImage(asset.bytes, asset.format, argX, argY, origW, origH, alias, compression, 90);
+    }
+
+    function yieldFrame() {
+        return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    }
+
+    dom.form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        
-        const btn = document.getElementById('btnGerar');
-        const originalText = btn.innerText;
-        btn.innerText = "Calculando e gerando...";
-        btn.disabled = true;
 
-        const file = fileInput.files[0];
-        
-        const w = parseFloat(inputLargura.value) * 10; 
-        const h = parseFloat(inputAltura.value) * 10;
-        const space = parseFloat(document.getElementById('espacamento').value) * 10;
-        const margin = parseFloat(document.getElementById('margem').value) * 10;
-        
-        const reader = new FileReader();
-        
-        reader.onload = function(event) {
-            const imgData = event.target.result;
-            const fileType = file.type === 'image/png' ? 'PNG' : 'JPEG';
-            
-            const a4W = 210;
-            const a4H = 297;
-            
-            const usableWP = a4W - (margin * 2);
-            const usableHP = a4H - (margin * 2);
-            const colsP = Math.floor((usableWP + space) / (w + space));
-            const rowsP = Math.floor((usableHP + space) / (h + space));
-            const totalP = colsP * rowsP;
-            
-            const usableWL = a4H - (margin * 2); 
-            const usableHL = a4W - (margin * 2);
-            const colsL = Math.floor((usableWL + space) / (w + space));
-            const rowsL = Math.floor((usableHL + space) / (h + space));
-            const totalL = colsL * rowsL;
-            
-            const isPortrait = totalP >= totalL;
-            const bestCols = isPortrait ? colsP : colsL;
-            const bestRows = isPortrait ? rowsP : rowsL;
-            const orientation = isPortrait ? 'p' : 'l';
-            
-            if (bestCols === 0 || bestRows === 0) {
-                alert('A etiqueta e as margens são grandes demais para caber em uma folha A4.');
-                btn.innerText = originalText;
-                btn.disabled = false;
-                return;
-            }
+        recalculateAndRenderSummary();
+        const plan = state.lastPlan;
 
-            const blocoW = (bestCols * w) + ((bestCols - 1) * space);
-            const blocoH = (bestRows * h) + ((bestRows - 1) * space);
-            
-            const finalPageW = isPortrait ? a4W : a4H;
-            const finalPageH = isPortrait ? a4H : a4W;
-            
-            const startX = (finalPageW - blocoW) / 2;
-            const startY = (finalPageH - blocoH) / 2;
-            
+        if (!plan || plan.error) {
+            alert(plan?.error || 'Verifique os campos informados.');
+            return;
+        }
+        if (!plan.ready) {
+            alert(state.mode === 'single'
+                ? 'Selecione uma imagem antes de gerar o PDF.'
+                : 'Adicione pelo menos uma imagem antes de gerar o PDF.');
+            return;
+        }
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+            alert('A biblioteca de PDF ainda está carregando. Tente novamente em instantes.');
+            return;
+        }
+
+        const originalText = dom.btnGerar.textContent;
+        dom.btnGerar.textContent = 'Gerando PDF...';
+        dom.btnGerar.disabled = true;
+
+        try {
+            // Permite que o navegador pinte o estado "Gerando PDF..." antes do trabalho síncrono do jsPDF
+            await yieldFrame();
+
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({
-                orientation: orientation,
-                unit: 'mm',
-                format: 'a4'
-            });
-            
-            for (let r = 0; r < bestRows; r++) {
-                for (let c = 0; c < bestCols; c++) {
-                    const x = startX + c * (w + space);
-                    const y = startY + r * (h + space);
-                    doc.addImage(imgData, fileType, x, y, w, h);
+
+            if (plan.mode === 'single') {
+                const doc = new jsPDF({
+                    orientation: plan.orientation,
+                    unit: 'mm',
+                    format: 'a4',
+                    putOnlyUsedFonts: true
+                });
+
+                for (let r = 0; r < plan.rows; r++) {
+                    const y = plan.startY + r * (plan.h + plan.spaceMm);
+                    for (let c = 0; c < plan.cols; c++) {
+                        const x = plan.startX + c * (plan.w + plan.spaceMm);
+                        addAssetToPdf(doc, plan.asset, x, y, plan.w, plan.h, false);
+                    }
                 }
+
+                doc.save('etiquetas.pdf');
+            } else {
+                const firstOrientation = plan.pageGroups[0].orientation;
+                const doc = new jsPDF({
+                    orientation: firstOrientation,
+                    unit: 'mm',
+                    format: 'a4',
+                    putOnlyUsedFonts: true
+                });
+
+                let isFirstPage = true;
+                for (let g = 0; g < plan.pageGroups.length; g++) {
+                    const group = plan.pageGroups[g];
+                    for (let rep = 0; rep < group.repeat; rep++) {
+                        if (!isFirstPage) {
+                            doc.addPage('a4', group.orientation);
+                        }
+                        isFirstPage = false;
+
+                        const placements = group.placements;
+                        for (let i = 0; i < placements.length; i++) {
+                            const p = placements[i];
+                            addAssetToPdf(
+                                doc,
+                                p.spec.asset,
+                                p.x + group.offsetX,
+                                p.y + group.offsetY,
+                                p.spec.w,
+                                p.spec.h,
+                                p.rotated
+                            );
+                        }
+                    }
+                }
+
+                doc.save('etiquetas.pdf');
             }
-            
-            doc.save('etiquetas.pdf');
-            
-            btn.innerText = originalText;
-            btn.disabled = false;
-        };
-        
-        reader.readAsDataURL(file);
+        } catch (err) {
+            console.error(err);
+            alert('Ocorreu um erro ao gerar o PDF. Verifique as imagens selecionadas e tente novamente.');
+        } finally {
+            dom.btnGerar.textContent = originalText;
+            dom.btnGerar.disabled = false;
+        }
     });
+
+    // Libera ObjectURLs ao sair da página
+    window.addEventListener('beforeunload', () => {
+        if (state.singleImage) URL.revokeObjectURL(state.singleImage.objectUrl);
+        for (const item of state.multiImages) URL.revokeObjectURL(item.objectUrl);
+    });
+})();
 </script>
 
 </body>
